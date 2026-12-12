@@ -1,0 +1,53 @@
+name: Validate PR title
+
+on:
+  pull_request:
+    types: [opened, reopened, edited, synchronize]
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  validate-pr-title:
+    name: validate-pr-title
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate title and referenced issue
+        uses: actions/github-script@v8.0.0
+        with:
+          script: |
+            const title = context.payload.pull_request?.title;
+            const match = title?.match(/^#([1-9]\d*)\s+(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(?:\(([^()\s:]+)\))?(!)?:\s+(\S[^\r\n]*)$/);
+
+            if (!match) {
+              core.setFailed(
+                "Title must match `#<issue-number> <type>[<scope>][!]: <description>`."
+              );
+              return;
+            }
+
+            const issueNumber = Number(match[1]);
+
+            try {
+              const { data: issue } = await github.rest.issues.get({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issueNumber,
+              });
+
+              if (issue.pull_request) {
+                core.setFailed(`#${issueNumber} refers to a pull request, not an issue.`);
+                return;
+              }
+
+              core.info(`Validated title against issue #${issueNumber}.`);
+            } catch (error) {
+              if (error.status === 404) {
+                core.setFailed(`Issue #${issueNumber} does not exist in this repository.`);
+                return;
+              }
+
+              throw error;
+            }
