@@ -1,17 +1,24 @@
-import { StatusBar } from 'expo-status-bar';
 import { StyleSheet } from 'react-native';
+import { ActivityIndicator } from 'react-native-paper';
 
-import { AppScreen, AppText } from '@/components/helti';
+import { AppScreen } from '@/components/helti';
+import { AuthScreen } from '@/components/auth-screen';
+import { HomeScreen } from '@/components/home-screen';
+import { useAuth } from '@/providers/auth-provider';
 
-export default function HomeScreen() {
-  return (
-    <AppScreen style={styles.container}>
-      <StatusBar hidden />
-      <AppText variant="display" tone="text">
-        HELTI
-      </AppText>
-    </AppScreen>
-  );
+export default function IndexScreen() {
+  const { isLoading, session } = useAuth();
+
+  if (isLoading) {
+    return (
+      <AppScreen style={styles.container}>
+        <ActivityIndicator size="large" />
+      </AppScreen>
+    );
+  }
+
+  if (session) return <HomeScreen />;
+  return <AuthScreen />;
 }
 
 const styles = StyleSheet.create({

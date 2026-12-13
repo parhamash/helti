@@ -3,7 +3,10 @@
     "name": "HELTI",
     "slug": "helti",
     "version": "1.0.0",
-    "platforms": ["ios", "android"],
+    "platforms": [
+      "ios",
+      "android"
+    ],
     "backgroundColor": "#FFFFFF",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -38,7 +41,8 @@
         {
           "hidden": true
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,

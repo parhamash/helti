@@ -1,56 +1,44 @@
-# Welcome to your Expo app 👋
+# HELTI
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+HELTI is an iOS and Android app built with Expo and Expo Router. Authentication uses Supabase email/password auth.
 
-## Get started
+## Supabase setup
 
-1. Install dependencies
+1. In your Supabase project, enable email/password sign-in and turn on **Confirm email** under **Authentication → Providers → Email**.
+2. Keep the default confirmation and password recovery email templates using `{{ .ConfirmationURL }}`. The app supplies a redirect URL for each flow.
+3. Under **Authentication → URL Configuration → Redirect URLs**, add these production/development-build URLs:
 
-   ```bash
-   npm install
+   ```text
+   helti://auth/confirm
+   helti://auth/reset-password
    ```
 
-2. Start the app
+4. For Expo Go, add the development redirects as well. `npx expo start` prints the development URL (for example, `exp://192.168.1.20:8081`). Add these paths using that host and port:
 
-   ```bash
-   npx expo start
+   ```text
+   exp://192.168.1.20:8081/--/auth/confirm
+   exp://192.168.1.20:8081/--/auth/reset-password
    ```
 
-In the output, you'll find options to open the app in a
+   The host and port can change between runs. For local testing only, Supabase also supports the wildcard `exp://**/--/auth/**`; use exact URLs in production.
+5. Add the values from `.env.example` to `.env.local`, preserving any other existing settings. Set your project URL and **publishable** key; the legacy anon key is also supported. Expo inlines `EXPO_PUBLIC_` values into the app bundle, so these must be public client credentials. **Never use a service-role key in the mobile app.**
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+`.env.local` is ignored by Git. If it already contains `NEXT_PUBLIC_SUPABASE_*` values, rename them to the `EXPO_PUBLIC_` names shown in `.env.example`. After changing environment values, restart Expo with `npx expo start`.
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## Run and manually verify
 
-## Get a fresh project
-
-When you're ready, run:
+Start the app and open it in Expo Go on a physical iOS phone and a physical Android phone on the same network:
 
 ```bash
-npm run reset-project
+npx expo start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Repeat these checks on both platforms:
 
-### Other setup steps
+1. Create an account with an email and password. Confirm the app shows a pending-verification state.
+2. Resend the confirmation email, then open the email link on the same device. The link should return to HELTI and sign in the verified account.
+3. Sign out, close and reopen the app, and verify that the signed-out state remains. Sign in again and confirm that the session is restored after restarting the app.
+4. Request a password reset, open the email link on the same device, choose a new password, and sign in with it.
+5. Try invalid form values and an unavailable network to check validation and error feedback.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+In Expo Go, `expo-linking` generates `exp://` redirects for the running development server. Installed builds use the app's `helti` scheme. The same device must complete the PKCE confirmation or password-reset flow that it started.
