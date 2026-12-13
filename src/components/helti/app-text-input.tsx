@@ -14,7 +14,7 @@ export type AppTextInputProps = Omit<
 
 export function AppTextInput({ errorText, helperText, outlineStyle, ...props }: AppTextInputProps) {
   const theme = useTheme<HeltiTheme>();
-  const message = errorText ?? helperText;
+  const message = errorText || helperText;
 
   return (
     <View>

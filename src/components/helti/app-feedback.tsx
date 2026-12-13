@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { StyleSheet } from 'react-native';
+import { useEffect } from 'react';
+import { AccessibilityInfo, Platform } from 'react-native';
 import { Surface, Text as PaperText, useTheme } from 'react-native-paper';
 
-import { Radius, Spacing } from '@/constants/theme';
 import type { HeltiTheme } from '@/paper-theme';
 
 export type AppFeedbackVariant = 'info' | 'success' | 'warning' | 'error';
@@ -14,6 +14,7 @@ export type AppFeedbackProps = {
 
 export function AppFeedback({ message, variant = 'info' }: AppFeedbackProps) {
   const theme = useTheme<HeltiTheme>();
+  const isUrgent = variant === 'warning' || variant === 'error';
   const palette = theme.helti.colors;
   const stylesByVariant = {
     info: { backgroundColor: palette.backgroundElement, color: palette.textSecondary },
@@ -23,21 +24,28 @@ export function AppFeedback({ message, variant = 'info' }: AppFeedbackProps) {
   };
   const colors = stylesByVariant[variant];
 
+  useEffect(() => {
+    if (Platform.OS === 'ios' && typeof message === 'string') {
+      AccessibilityInfo.announceForAccessibility(message);
+    }
+  }, [message, variant]);
+
   return (
     <Surface
-      accessibilityRole="alert"
+      accessible
+      accessibilityRole={isUrgent ? 'alert' : undefined}
+      accessibilityLiveRegion={
+        Platform.OS === 'android' ? (isUrgent ? 'assertive' : 'polite') : undefined
+      }
       elevation={0}
-      style={[styles.container, { backgroundColor: colors.backgroundColor }]}>
+      style={{
+        backgroundColor: colors.backgroundColor,
+        borderRadius: theme.helti.radius.feedback,
+        padding: theme.helti.spacing.three,
+      }}>
       <PaperText variant="bodyMedium" style={{ color: colors.color }}>
         {message}
       </PaperText>
     </Surface>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    borderRadius: Radius.feedback,
-    padding: Spacing.three,
-  },
-});
