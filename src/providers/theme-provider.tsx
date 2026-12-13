@@ -2,7 +2,7 @@ import type { PropsWithChildren } from 'react';
 import { useColorScheme } from 'react-native';
 import { PaperProvider } from 'react-native-paper';
 
-import { HeltiThemes } from '@/theme';
+import { HeltiThemes } from '@/paper-theme';
 
 export function ThemeProvider({ children }: PropsWithChildren) {
   const colorScheme = useColorScheme();
