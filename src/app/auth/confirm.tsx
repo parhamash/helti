@@ -1,7 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { ActivityIndicator } from 'react-native-paper';
 
+import { AppButton, AppFeedback, AppScreen, AppText } from '@/components/helti';
 import { completeAuthCallback } from '@/lib/auth-links';
 import { getErrorMessage } from '@/lib/errors';
 
@@ -41,48 +43,34 @@ export default function ConfirmEmailScreen() {
   }, [code, error, error_description, token_hash, type]);
 
   return (
-    <View style={styles.container}>
+    <AppScreen style={styles.container}>
       {callbackError ? (
         <>
-          <Text accessibilityRole="alert" style={styles.error}>
-            {callbackError}
-          </Text>
-          <Pressable accessibilityRole="button" onPress={() => router.replace('/')}>
-            <Text style={styles.link}>Return to HELTI</Text>
-          </Pressable>
+          <AppFeedback variant="error" message={callbackError} />
+          <AppButton variant="text" onPress={() => router.replace('/')}>
+            Return to HELTI
+          </AppButton>
         </>
       ) : (
         <>
-          <ActivityIndicator color="#111111" size="large" />
-          <Text style={styles.message}>Verifying your email…</Text>
+          <ActivityIndicator size="large" />
+          <AppText variant="body" style={styles.message}>
+            Verifying your email…
+          </AppText>
         </>
       )}
-    </View>
+    </AppScreen>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    flex: 1,
     gap: 16,
     justifyContent: 'center',
     padding: 24,
   },
   message: {
-    color: '#222222',
-    fontSize: 16,
     textAlign: 'center',
-  },
-  error: {
-    color: '#9B1C1C',
-    fontSize: 16,
-    textAlign: 'center',
-  },
-  link: {
-    color: '#111111',
-    fontSize: 16,
-    textDecorationLine: 'underline',
   },
 });

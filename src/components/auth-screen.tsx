@@ -1,17 +1,7 @@
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
+import { AppButton, AppFeedback, AppScreen, AppText, AppTextInput } from '@/components/helti';
 import { useAuth } from '@/providers/auth-provider';
 import { getEmailConfirmationRedirectUrl, getPasswordResetRedirectUrl } from '@/lib/auth-links';
 import { getErrorMessage } from '@/lib/errors';
@@ -153,7 +143,7 @@ export function AuthScreen() {
           : 'Sign in';
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <AppScreen>
       <KeyboardAvoidingView
         style={styles.keyboardAvoider}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
@@ -161,62 +151,62 @@ export function AuthScreen() {
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled">
           <View style={styles.form}>
-            <Text style={styles.brand}>HELTI</Text>
-            <Text style={styles.title}>{title}</Text>
+            <AppText variant="heading" style={styles.centeredText}>
+              HELTI
+            </AppText>
+            <AppText variant="title" style={styles.centeredText}>
+              {title}
+            </AppText>
 
             {initializationError && (
-              <Text accessibilityRole="alert" style={styles.error}>
-                {initializationError}
-              </Text>
+              <AppFeedback variant="error" message={initializationError} />
             )}
-            {notice && <Text style={styles.notice}>{notice}</Text>}
+            {notice && (
+              <AppFeedback variant="warning" message={notice} />
+            )}
             {errorMessage && (
-              <Text accessibilityRole="alert" style={styles.error}>
-                {errorMessage}
-              </Text>
+              <AppFeedback variant="error" message={errorMessage} />
             )}
-            {feedback && <Text style={styles.feedback}>{feedback}</Text>}
+            {feedback && (
+              <AppFeedback variant="success" message={feedback} />
+            )}
 
             {mode === 'pendingVerification' ? (
               <>
-                <Text style={styles.body}>
+                <AppText variant="body" style={styles.centeredText}>
                   Confirmation instructions were sent to {pendingEmail}. Open the link on this
                   device to verify your account.
-                </Text>
-                <ActionButton
-                  disabled={isSubmitting}
-                  label={isSubmitting ? 'Sending…' : 'Resend confirmation email'}
-                  onPress={resendConfirmation}
-                />
-                <TextButton label="Back to sign in" onPress={() => changeMode('signIn')} />
+                </AppText>
+                <AppButton loading={isSubmitting} onPress={resendConfirmation}>
+                  {isSubmitting ? 'Sending…' : 'Resend confirmation email'}
+                </AppButton>
+                <AppButton variant="text" onPress={() => changeMode('signIn')}>
+                  Back to sign in
+                </AppButton>
               </>
             ) : (
               <>
-                <Text style={styles.label}>Email</Text>
-                <TextInput
+                <AppText variant="label">Email</AppText>
+                <AppTextInput
                   autoCapitalize="none"
                   autoComplete="email"
                   autoCorrect={false}
                   keyboardType="email-address"
                   onChangeText={setEmail}
                   placeholder="you@example.com"
-                  placeholderTextColor="#737373"
-                  style={styles.input}
                   textContentType="emailAddress"
                   value={email}
                 />
 
                 {mode !== 'forgotPassword' && (
                   <>
-                    <Text style={styles.label}>Password</Text>
-                    <TextInput
+                    <AppText variant="label">Password</AppText>
+                    <AppTextInput
                       autoCapitalize="none"
                       autoComplete={mode === 'signUp' ? 'new-password' : 'current-password'}
                       onChangeText={setPassword}
                       placeholder={mode === 'signUp' ? 'At least 8 characters' : 'Password'}
-                      placeholderTextColor="#737373"
                       secureTextEntry
-                      style={styles.input}
                       textContentType={mode === 'signUp' ? 'newPassword' : 'password'}
                       value={password}
                     />
@@ -225,101 +215,63 @@ export function AuthScreen() {
 
                 {mode === 'signUp' && (
                   <>
-                    <Text style={styles.label}>Confirm password</Text>
-                    <TextInput
+                    <AppText variant="label">Confirm password</AppText>
+                    <AppTextInput
                       autoCapitalize="none"
                       autoComplete="new-password"
                       onChangeText={setConfirmPassword}
                       placeholder="Re-enter your password"
-                      placeholderTextColor="#737373"
                       secureTextEntry
-                      style={styles.input}
                       textContentType="newPassword"
                       value={confirmPassword}
                     />
                   </>
                 )}
 
-                <ActionButton
-                  disabled={isSubmitting}
-                  label={
-                    isSubmitting
-                      ? mode === 'signUp'
-                        ? 'Creating account…'
-                        : mode === 'forgotPassword'
-                          ? 'Sending…'
-                          : 'Signing in…'
-                      : mode === 'signUp'
-                        ? 'Create account'
-                        : mode === 'forgotPassword'
-                          ? 'Send reset link'
-                          : 'Sign in'
-                  }
+                <AppButton
+                  loading={isSubmitting}
                   onPress={handleSubmit}
-                />
+                  style={styles.actionButton}>
+                  {isSubmitting
+                    ? mode === 'signUp'
+                      ? 'Creating account…'
+                      : mode === 'forgotPassword'
+                        ? 'Sending…'
+                        : 'Signing in…'
+                    : mode === 'signUp'
+                      ? 'Create account'
+                      : mode === 'forgotPassword'
+                        ? 'Send reset link'
+                        : 'Sign in'}
+                </AppButton>
 
                 {mode === 'signIn' && (
                   <>
-                    <TextButton
-                      label="Forgot password?"
-                      onPress={() => changeMode('forgotPassword')}
-                    />
-                    <TextButton
-                      label="Create an account"
-                      onPress={() => changeMode('signUp')}
-                    />
+                    <AppButton
+                      variant="text"
+                      onPress={() => changeMode('forgotPassword')}>
+                      Forgot password?
+                    </AppButton>
+                    <AppButton variant="text" onPress={() => changeMode('signUp')}>
+                      Create an account
+                    </AppButton>
                   </>
                 )}
                 {mode !== 'signIn' && (
-                  <TextButton label="Back to sign in" onPress={() => changeMode('signIn')} />
+                  <AppButton variant="text" onPress={() => changeMode('signIn')}>
+                    Back to sign in
+                  </AppButton>
                 )}
               </>
             )}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
-  );
-}
-
-function ActionButton({
-  disabled,
-  label,
-  onPress,
-}: {
-  disabled: boolean;
-  label: string;
-  onPress: () => void | Promise<void>;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.primaryButton,
-        pressed && !disabled && styles.pressed,
-        disabled && styles.disabled,
-      ]}>
-      {disabled && <ActivityIndicator color="#FFFFFF" size="small" />}
-      <Text style={styles.primaryButtonText}>{label}</Text>
-    </Pressable>
-  );
-}
-
-function TextButton({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={styles.textButton}>
-      <Text style={styles.textButtonLabel}>{label}</Text>
-    </Pressable>
+    </AppScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
   keyboardAvoider: {
     flex: 1,
   },
@@ -335,92 +287,10 @@ const styles = StyleSheet.create({
     maxWidth: 420,
     gap: 12,
   },
-  brand: {
-    color: '#111111',
-    fontSize: 24,
-    fontWeight: '700',
-    marginBottom: 8,
+  centeredText: {
     textAlign: 'center',
   },
-  title: {
-    color: '#111111',
-    fontSize: 26,
-    fontWeight: '700',
-    marginBottom: 12,
-    textAlign: 'center',
-  },
-  body: {
-    color: '#333333',
-    fontSize: 16,
-    lineHeight: 24,
-    textAlign: 'center',
-  },
-  label: {
-    color: '#222222',
-    fontSize: 14,
-    fontWeight: '600',
-    marginTop: 4,
-  },
-  input: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#B8B8B8',
-    borderRadius: 10,
-    borderWidth: 1,
-    color: '#111111',
-    fontSize: 16,
-    minHeight: 50,
-    paddingHorizontal: 14,
-  },
-  primaryButton: {
-    alignItems: 'center',
-    backgroundColor: '#111111',
-    borderRadius: 10,
-    flexDirection: 'row',
-    gap: 8,
-    justifyContent: 'center',
-    minHeight: 50,
-    marginTop: 12,
-    paddingHorizontal: 16,
-  },
-  primaryButtonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  textButton: {
-    alignSelf: 'center',
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingHorizontal: 12,
-  },
-  textButtonLabel: {
-    color: '#222222',
-    fontSize: 15,
-    textAlign: 'center',
-    textDecorationLine: 'underline',
-  },
-  error: {
-    backgroundColor: '#FFF0F0',
-    borderRadius: 8,
-    color: '#9B1C1C',
-    padding: 12,
-  },
-  feedback: {
-    backgroundColor: '#EEF8F0',
-    borderRadius: 8,
-    color: '#185C2C',
-    padding: 12,
-  },
-  notice: {
-    backgroundColor: '#FFF7E5',
-    borderRadius: 8,
-    color: '#684A00',
-    padding: 12,
-  },
-  pressed: {
-    opacity: 0.8,
-  },
-  disabled: {
-    opacity: 0.6,
+  actionButton: {
+    marginTop: 8,
   },
 });

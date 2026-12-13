@@ -1,18 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator } from 'react-native-paper';
 
+import { AppButton, AppFeedback, AppScreen, AppText, AppTextInput } from '@/components/helti';
 import { completeAuthCallback } from '@/lib/auth-links';
 import { getErrorMessage } from '@/lib/errors';
 import { getSupabaseClient } from '@/lib/supabase';
@@ -86,97 +77,70 @@ export default function ResetPasswordScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <AppScreen>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.keyboardAvoider}>
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
           <View style={styles.form}>
-            <Text style={styles.title}>Choose a new password</Text>
+            <AppText variant="title" style={styles.centeredText}>
+              Choose a new password
+            </AppText>
             {callbackState === 'processing' && (
               <>
-                <ActivityIndicator color="#111111" size="large" />
-                <Text style={styles.message}>Validating your reset link…</Text>
+                <ActivityIndicator size="large" />
+                <AppText variant="body" style={styles.centeredText}>
+                  Validating your reset link…
+                </AppText>
               </>
             )}
             {callbackState === 'error' && (
               <>
-                <Text accessibilityRole="alert" style={styles.error}>
-                  {callbackError}
-                </Text>
-                <Text style={styles.message}>
+                <AppFeedback variant="error" message={callbackError} />
+                <AppText variant="body" style={styles.centeredText}>
                   The link may have expired. Request a new password reset email and try again.
-                </Text>
-                <TextButton label="Return to sign in" onPress={() => router.replace('/')} />
+                </AppText>
+                <AppButton variant="text" onPress={() => router.replace('/')}>
+                  Return to sign in
+                </AppButton>
               </>
             )}
             {callbackState === 'ready' && (
               <>
-                {formError && (
-                  <Text accessibilityRole="alert" style={styles.error}>
-                    {formError}
-                  </Text>
-                )}
-                <Text style={styles.label}>New password</Text>
-                <TextInput
+                {formError && <AppFeedback variant="error" message={formError} />}
+                <AppText variant="label">New password</AppText>
+                <AppTextInput
                   autoCapitalize="none"
                   autoComplete="new-password"
                   onChangeText={setPassword}
                   placeholder="At least 8 characters"
-                  placeholderTextColor="#737373"
                   secureTextEntry
-                  style={styles.input}
                   textContentType="newPassword"
                   value={password}
                 />
-                <Text style={styles.label}>Confirm new password</Text>
-                <TextInput
+                <AppText variant="label">Confirm new password</AppText>
+                <AppTextInput
                   autoCapitalize="none"
                   autoComplete="new-password"
                   onChangeText={setConfirmPassword}
                   placeholder="Re-enter your password"
-                  placeholderTextColor="#737373"
                   secureTextEntry
-                  style={styles.input}
                   textContentType="newPassword"
                   value={confirmPassword}
                 />
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={isSubmitting}
-                  onPress={updatePassword}
-                  style={({ pressed }) => [
-                    styles.primaryButton,
-                    pressed && !isSubmitting && styles.pressed,
-                    isSubmitting && styles.disabled,
-                  ]}>
-                  {isSubmitting && <ActivityIndicator color="#FFFFFF" size="small" />}
-                  <Text style={styles.primaryButtonText}>
-                    {isSubmitting ? 'Updating password…' : 'Update password'}
-                  </Text>
-                </Pressable>
+                <AppButton loading={isSubmitting} onPress={updatePassword}>
+                  {isSubmitting ? 'Updating password…' : 'Update password'}
+                </AppButton>
               </>
             )}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
-  );
-}
-
-function TextButton({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={styles.textButton}>
-      <Text style={styles.link}>{label}</Text>
-    </Pressable>
+    </AppScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    backgroundColor: '#FFFFFF',
-    flex: 1,
-  },
   keyboardAvoider: {
     flex: 1,
   },
@@ -191,73 +155,7 @@ const styles = StyleSheet.create({
     maxWidth: 420,
     width: '100%',
   },
-  title: {
-    color: '#111111',
-    fontSize: 26,
-    fontWeight: '700',
-    marginBottom: 12,
+  centeredText: {
     textAlign: 'center',
-  },
-  message: {
-    color: '#333333',
-    fontSize: 16,
-    lineHeight: 24,
-    textAlign: 'center',
-  },
-  label: {
-    color: '#222222',
-    fontSize: 14,
-    fontWeight: '600',
-    marginTop: 4,
-  },
-  input: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#B8B8B8',
-    borderRadius: 10,
-    borderWidth: 1,
-    color: '#111111',
-    fontSize: 16,
-    minHeight: 50,
-    paddingHorizontal: 14,
-  },
-  primaryButton: {
-    alignItems: 'center',
-    backgroundColor: '#111111',
-    borderRadius: 10,
-    flexDirection: 'row',
-    gap: 8,
-    justifyContent: 'center',
-    minHeight: 50,
-    marginTop: 12,
-    paddingHorizontal: 16,
-  },
-  primaryButtonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  textButton: {
-    alignSelf: 'center',
-    justifyContent: 'center',
-    minHeight: 44,
-    paddingHorizontal: 12,
-  },
-  link: {
-    color: '#111111',
-    fontSize: 16,
-    textAlign: 'center',
-    textDecorationLine: 'underline',
-  },
-  error: {
-    backgroundColor: '#FFF0F0',
-    borderRadius: 8,
-    color: '#9B1C1C',
-    padding: 12,
-  },
-  pressed: {
-    opacity: 0.8,
-  },
-  disabled: {
-    opacity: 0.6,
   },
 });
