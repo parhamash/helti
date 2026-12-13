@@ -1,8 +1,10 @@
 {
   "expo": {
-    "name": "helti",
+    "name": "HELTI",
     "slug": "helti",
     "version": "1.0.0",
+    "platforms": ["ios", "android"],
+    "backgroundColor": "#FFFFFF",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "helti",
@@ -28,9 +30,13 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#FFFFFF"
+        }
+      ],
+      [
+        "expo-status-bar",
+        {
+          "hidden": true
         }
       ]
     ],
