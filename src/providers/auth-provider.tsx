@@ -15,11 +15,17 @@ import { getErrorMessage } from '@/lib/errors';
 type AuthContextValue = {
   session: AuthSession | null;
   isLoading: boolean;
+  sessionRestoreFailed: boolean;
+  recoveryPending: boolean;
   initializationError: string | null;
   notice: string | null;
   clearNotice: () => void;
+  retrySessionRestore: () => void;
+  clearRecoveryPending: () => void;
   signOut: () => Promise<void>;
 };
+
+const sessionRestoreTimeoutMs = 5_000;
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -34,6 +40,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
   });
   const [session, setSession] = useState<AuthSession | null>(null);
   const [isLoading, setIsLoading] = useState(initialization.available);
+  const [sessionRestoreFailed, setSessionRestoreFailed] = useState(false);
+  const [recoveryPending, setRecoveryPending] = useState(false);
+  const [restoreAttempt, setRestoreAttempt] = useState(0);
   const [initializationError, setInitializationError] = useState<string | null>(
     initialization.error,
   );
@@ -42,9 +51,52 @@ export function AuthProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     if (!initialization.available) return;
 
-    const subscription = authService.onAuthStateChange((nextSession) => {
+    let active = true;
+    let sessionReady = false;
+    let recoveryStateReady = false;
+    let recoveryStateChanged = false;
+    let timeout: ReturnType<typeof setTimeout>;
+    const finishRestore = () => {
+      if (sessionReady && recoveryStateReady) {
+        clearTimeout(timeout);
+        setIsLoading(false);
+        setSessionRestoreFailed(false);
+        setInitializationError(null);
+      }
+    };
+    const failRestore = (error: unknown) => {
+      if (!active) return;
+      clearTimeout(timeout);
+      setInitializationError(getErrorMessage(error));
+      setIsLoading(false);
+      setSessionRestoreFailed(true);
+    };
+    timeout = setTimeout(() => {
+      if (!active) return;
+      setInitializationError(
+        'Session restore is taking longer than expected. Check your connection and retry.',
+      );
+      setIsLoading(false);
+      setSessionRestoreFailed(true);
+    }, sessionRestoreTimeoutMs);
+
+    const subscription = authService.onAuthStateChange((nextSession, change) => {
       setSession(nextSession);
+      if (change === 'password-recovery') {
+        recoveryStateChanged = true;
+        setRecoveryPending(true);
+        void authService.markPendingRecovery().catch(failRestore);
+      } else if (change === 'signed-out' || change === 'signed-in') {
+        recoveryStateChanged = true;
+        setRecoveryPending(false);
+        void authService.clearPendingRecovery().catch(failRestore);
+      }
       if (nextSession) setInitializationError(null);
+      if (change !== 'initial' || nextSession) {
+        clearTimeout(timeout);
+        setIsLoading(false);
+        setSessionRestoreFailed(false);
+      }
     });
 
     const appStateSubscription = AppState.addEventListener('change', (state) => {
@@ -60,21 +112,45 @@ export function AuthProvider({ children }: PropsWithChildren) {
     void authService
       .getSession()
       .then((nextSession) => {
+        if (!active) return;
         setSession(nextSession);
+        sessionReady = true;
+        if (!nextSession) {
+          recoveryStateChanged = true;
+          setRecoveryPending(false);
+          void authService.clearPendingRecovery().catch(failRestore);
+        }
+        finishRestore();
       })
-      .catch((error: unknown) => {
-        setInitializationError(getErrorMessage(error));
+      .catch(failRestore);
+
+    void authService
+      .hasPendingRecovery()
+      .then((pending) => {
+        if (!active) return;
+        if (!recoveryStateChanged) setRecoveryPending(pending);
+        recoveryStateReady = true;
+        finishRestore();
       })
-      .finally(() => setIsLoading(false));
+      .catch(failRestore);
 
     return () => {
+      active = false;
+      clearTimeout(timeout);
       subscription.unsubscribe();
       appStateSubscription.remove();
       authService.stopAutoRefresh();
     };
-  }, [initialization.available]);
+  }, [initialization.available, restoreAttempt]);
 
   const clearNotice = useCallback(() => setNotice(null), []);
+  const clearRecoveryPending = useCallback(() => setRecoveryPending(false), []);
+  const retrySessionRestore = useCallback(() => {
+    setInitializationError(null);
+    setSessionRestoreFailed(false);
+    setIsLoading(true);
+    setRestoreAttempt((attempt) => attempt + 1);
+  }, []);
 
   const signOut = useCallback(async () => {
     setNotice(null);
@@ -87,12 +163,36 @@ export function AuthProvider({ children }: PropsWithChildren) {
       }
     } catch (error) {
       setNotice(`Sign-out failed: ${getErrorMessage(error)}`);
+    } finally {
+      setRecoveryPending(false);
     }
   }, []);
 
   const value = useMemo(
-    () => ({ session, isLoading, initializationError, notice, clearNotice, signOut }),
-    [session, isLoading, initializationError, notice, clearNotice, signOut],
+    () => ({
+      session,
+      isLoading,
+      sessionRestoreFailed,
+      recoveryPending,
+      initializationError,
+      notice,
+      clearNotice,
+      retrySessionRestore,
+      clearRecoveryPending,
+      signOut,
+    }),
+    [
+      session,
+      isLoading,
+      sessionRestoreFailed,
+      recoveryPending,
+      initializationError,
+      notice,
+      clearNotice,
+      retrySessionRestore,
+      clearRecoveryPending,
+      signOut,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

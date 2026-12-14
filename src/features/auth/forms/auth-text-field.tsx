@@ -8,6 +8,7 @@ type AuthTextFieldProps<TFieldValues extends FieldValues> = Pick<
   | 'autoCapitalize'
   | 'autoComplete'
   | 'autoCorrect'
+  | 'accessibilityLabel'
   | 'keyboardType'
   | 'placeholder'
   | 'secureTextEntry'
@@ -41,6 +42,7 @@ export function AuthTextField<TFieldValues extends FieldValues>({
             autoCapitalize={autoCapitalize}
             autoComplete={autoComplete}
             autoCorrect={autoCorrect}
+            accessibilityLabel={label}
             errorText={fieldState.error?.message}
             keyboardType={keyboardType}
             onBlur={field.onBlur}

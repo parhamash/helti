@@ -29,6 +29,9 @@ export function getSupabaseClient() {
         persistSession: true,
         detectSessionInUrl: false,
         flowType: 'pkce',
+        experimental: {
+          appendPkceFlowIdToRedirects: true,
+        },
       },
     });
   }

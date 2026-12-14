@@ -1,5 +1,6 @@
 import type { Session } from '@supabase/supabase-js';
 
+import { authStorage } from '@/lib/secure-storage';
 import { getSupabaseClient } from '@/lib/supabase';
 
 type AuthCallbackParams = Record<string, string | string[] | undefined>;
@@ -11,6 +12,13 @@ export type AuthSession = {
     email: string | null;
   };
 };
+
+export type AuthStateChange =
+  | 'password-recovery'
+  | 'signed-out'
+  | 'signed-in'
+  | 'initial'
+  | 'other';
 
 function getParam(params: AuthCallbackParams, key: string) {
   const value = params[key];
@@ -27,6 +35,10 @@ function mapSession(session: Session | null): AuthSession | null {
   };
 }
 
+async function clearRecoveryFlag() {
+  await authStorage.setPendingRecovery(false);
+}
+
 export const authService = {
   initialize() {
     getSupabaseClient();
@@ -38,12 +50,34 @@ export const authService = {
     return mapSession(data.session);
   },
 
-  onAuthStateChange(callback: (session: AuthSession | null) => void) {
+  async hasPendingRecovery() {
+    return authStorage.hasPendingRecovery();
+  },
+
+  async clearPendingRecovery() {
+    await clearRecoveryFlag();
+  },
+
+  async markPendingRecovery() {
+    await authStorage.setPendingRecovery(true);
+  },
+
+  onAuthStateChange(callback: (session: AuthSession | null, change: AuthStateChange) => void) {
     const {
       data: { subscription },
-    } = getSupabaseClient().auth.onAuthStateChange((_event, session) =>
-      callback(mapSession(session)),
-    );
+    } = getSupabaseClient().auth.onAuthStateChange((event, session) => {
+      const change =
+        event === 'PASSWORD_RECOVERY'
+          ? 'password-recovery'
+          : event === 'SIGNED_OUT'
+            ? 'signed-out'
+            : event === 'SIGNED_IN'
+              ? 'signed-in'
+              : event === 'INITIAL_SESSION'
+                ? 'initial'
+                : 'other';
+      callback(mapSession(session), change);
+    });
     return subscription;
   },
 
@@ -57,7 +91,10 @@ export const authService = {
 
   async signIn(email: string, password: string) {
     const { error } = await getSupabaseClient().auth.signInWithPassword({ email, password });
-    if (!error) return;
+    if (!error) {
+      await clearRecoveryFlag();
+      return;
+    }
     if (
       error.code === 'email_not_confirmed' ||
       error.message.toLowerCase().includes('email not confirmed')
@@ -74,6 +111,7 @@ export const authService = {
       options: { emailRedirectTo },
     });
     if (error) throw error;
+    await clearRecoveryFlag();
     return data.session;
   },
 
@@ -94,11 +132,16 @@ export const authService = {
   async updatePassword(password: string) {
     const { error } = await getSupabaseClient().auth.updateUser({ password });
     if (error) throw error;
+    await clearRecoveryFlag();
   },
 
   async signOutLocally() {
-    const { error } = await getSupabaseClient().auth.signOut({ scope: 'local' });
-    return error?.message ?? null;
+    try {
+      const { error } = await getSupabaseClient().auth.signOut({ scope: 'local' });
+      return error?.message ?? null;
+    } finally {
+      await clearRecoveryFlag();
+    }
   },
 
   async completeCallback(params: AuthCallbackParams, expectedType: CallbackType) {
@@ -110,36 +153,21 @@ export const authService = {
 
     const client = getSupabaseClient();
     const code = getParam(params, 'code');
-    if (code) {
-      const { data, error: exchangeError } = await client.auth.exchangeCodeForSession(code);
-      if (exchangeError) throw exchangeError;
-      if (!data.session) throw new Error('The authentication link did not create a session.');
-      return;
+    if (!code) {
+      throw new Error('This link is missing its PKCE authorization code. Request a new link and try again.');
     }
 
-    const tokenHash = getParam(params, 'token_hash');
-    const type = getParam(params, 'type');
-    if (!tokenHash) {
-      throw new Error('This authentication link is missing its code. Request a new link and try again.');
+    const flowId = getParam(params, 'sb_flow_id');
+    if (!flowId) {
+      throw new Error('This link is missing its PKCE flow ID. Request a new link and try again.');
     }
 
-    let verificationType: 'email' | 'recovery' | 'signup';
-    if (expectedType === 'recovery') {
-      if (type && type !== 'recovery') {
-        throw new Error('This link is not a password reset link.');
-      }
-      verificationType = 'recovery';
-    } else if (type !== 'email' && type !== 'signup') {
-      throw new Error('This link is not an email confirmation link.');
-    } else {
-      verificationType = type;
-    }
-
-    const { data, error: verifyError } = await client.auth.verifyOtp({
-      token_hash: tokenHash,
-      type: verificationType,
+    const { data, error: exchangeError } = await client.auth.exchangeCodeForSession(code, {
+      flowId,
     });
-    if (verifyError) throw verifyError;
+    if (exchangeError) throw exchangeError;
     if (!data.session) throw new Error('The authentication link did not create a session.');
+
+    if (expectedType === 'recovery') await authStorage.setPendingRecovery(true);
   },
 };

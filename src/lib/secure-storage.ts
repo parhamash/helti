@@ -1,8 +1,16 @@
 import 'react-native-get-random-values';
+import './web-crypto';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as aesjs from 'aes-js';
 import * as SecureStore from 'expo-secure-store';
+
+const recoveryPendingKey = 'helti.auth.recovery-pending';
+
+async function removeStoredItem(key: string) {
+  await AsyncStorage.removeItem(key);
+  await SecureStore.deleteItemAsync(key);
+}
 
 export const authStorage = {
   async getItem(key: string) {
@@ -11,14 +19,20 @@ export const authStorage = {
 
     const encryptionKey = await SecureStore.getItemAsync(key);
     if (encryptionKey === null) {
-      throw new Error('The saved session encryption key is missing. Please sign in again.');
+      await removeStoredItem(key);
+      return null;
     }
 
-    const cipher = new aesjs.ModeOfOperation.ctr(
-      aesjs.utils.hex.toBytes(encryptionKey),
-      new aesjs.Counter(1),
-    );
-    return aesjs.utils.utf8.fromBytes(cipher.decrypt(aesjs.utils.hex.toBytes(encryptedValue)));
+    try {
+      const cipher = new aesjs.ModeOfOperation.ctr(
+        aesjs.utils.hex.toBytes(encryptionKey),
+        new aesjs.Counter(1),
+      );
+      return aesjs.utils.utf8.fromBytes(cipher.decrypt(aesjs.utils.hex.toBytes(encryptedValue)));
+    } catch {
+      await removeStoredItem(key);
+      return null;
+    }
   },
 
   async setItem(key: string, value: string) {
@@ -35,7 +49,18 @@ export const authStorage = {
   },
 
   async removeItem(key: string) {
-    await AsyncStorage.removeItem(key);
-    await SecureStore.deleteItemAsync(key);
+    await removeStoredItem(key);
+  },
+
+  async hasPendingRecovery() {
+    return (await AsyncStorage.getItem(recoveryPendingKey)) === 'true';
+  },
+
+  async setPendingRecovery(pending: boolean) {
+    if (pending) {
+      await AsyncStorage.setItem(recoveryPendingKey, 'true');
+    } else {
+      await AsyncStorage.removeItem(recoveryPendingKey);
+    }
   },
 };

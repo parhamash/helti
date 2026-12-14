@@ -8,19 +8,18 @@ import { authService } from '@/features/auth/auth-service';
 import { getErrorMessage } from '@/lib/errors';
 
 export default function ConfirmEmailScreen() {
-  const { code, error, error_description, token_hash, type } = useLocalSearchParams<{
+  const { code, error, error_description, sb_flow_id } = useLocalSearchParams<{
     code?: string;
     error?: string;
     error_description?: string;
-    token_hash?: string;
-    type?: string;
+    sb_flow_id?: string;
   }>();
   const callbackRef = useRef<{ key: string; promise: Promise<void> } | null>(null);
   const [callbackError, setCallbackError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
-    const params = { code, error, error_description, token_hash, type };
+    const params = { code, error, error_description, sb_flow_id };
     const key = JSON.stringify(params);
     let promise = callbackRef.current?.key === key ? callbackRef.current.promise : null;
 
@@ -40,7 +39,7 @@ export default function ConfirmEmailScreen() {
     return () => {
       active = false;
     };
-  }, [code, error, error_description, token_hash, type]);
+  }, [code, error, error_description, sb_flow_id]);
 
   return (
     <AppScreen style={styles.container}>
