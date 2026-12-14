@@ -25,6 +25,21 @@ HELTI is an iOS and Android app built with Expo and Expo Router. Authentication 
 
 `.env.local` is ignored by Git. If it already contains `NEXT_PUBLIC_SUPABASE_*` values, rename them to the `EXPO_PUBLIC_` names shown in `.env.example`. After changing environment values, restart Expo with `npx expo start`.
 
+## Supabase data layer
+
+Database types live in `src/lib/database.types.ts`; regenerate them from the local Supabase database with:
+
+```bash
+npx supabase start
+npm run db:types
+```
+
+The script uses `supabase gen types typescript --local` and does not connect to a hosted project. Start the local stack before generating types.
+
+Put domain query hooks under `src/features/<domain>/` and Supabase client/types in `src/lib/`. `useExercises` is the first example: its `['exercises']` query key is declared alongside the hook, and it returns rows ordered by name. Query functions throw Supabase errors so React Query exposes them through the query's `error` state.
+
+The root `QueryProvider` owns the single query client, marks the app focused from React Native `AppState` changes, and uses a one-minute stale time. Stale queries can refresh when the app returns to the foreground. Signing out clears the query cache.
+
 ## Run and manually verify
 
 Start the app and open it in Expo Go on a physical iOS phone and a physical Android phone on the same network:

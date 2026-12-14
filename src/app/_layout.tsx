@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { AuthProvider, useAuth } from '@/providers/auth-provider';
+import { QueryProvider } from '@/providers/query-provider';
 import { ThemeProvider } from '@/providers/theme-provider';
 
 void SplashScreen.preventAutoHideAsync().catch((error: unknown) => {
@@ -13,11 +14,13 @@ void SplashScreen.preventAutoHideAsync().catch((error: unknown) => {
 export default function RootLayout() {
   return (
     <ThemeProvider>
-      <AuthProvider>
-        <SplashScreenController />
-        <StatusBar hidden />
-        <Stack screenOptions={{ headerShown: false }} />
-      </AuthProvider>
+      <QueryProvider>
+        <AuthProvider>
+          <SplashScreenController />
+          <StatusBar hidden />
+          <Stack screenOptions={{ headerShown: false }} />
+        </AuthProvider>
+      </QueryProvider>
     </ThemeProvider>
   );
 }
