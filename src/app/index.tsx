@@ -1,25 +1,22 @@
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+
+import { AppScreen, AppText } from '@/components/helti';
 
 export default function HomeScreen() {
   return (
-    <View style={styles.container}>
+    <AppScreen style={styles.container}>
       <StatusBar hidden />
-      <Text style={styles.title}>HELTI</Text>
-    </View>
+      <AppText variant="display" tone="text">
+        HELTI
+      </AppText>
+    </AppScreen>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-  },
-  title: {
-    color: '#000000',
-    fontSize: 32,
-    fontWeight: '700',
   },
 });
