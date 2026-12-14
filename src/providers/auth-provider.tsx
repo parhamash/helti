@@ -1,4 +1,3 @@
-import type { Session } from '@supabase/supabase-js';
 import {
   createContext,
   useCallback,
@@ -10,11 +9,11 @@ import {
 } from 'react';
 import { AppState } from 'react-native';
 
+import { authService, type AuthSession } from '@/features/auth/auth-service';
 import { getErrorMessage } from '@/lib/errors';
-import { getSupabaseClient } from '@/lib/supabase';
 
 type AuthContextValue = {
-  session: Session | null;
+  session: AuthSession | null;
   isLoading: boolean;
   initializationError: string | null;
   notice: string | null;
@@ -27,44 +26,41 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: PropsWithChildren) {
   const [initialization] = useState(() => {
     try {
-      return { client: getSupabaseClient(), error: null };
+      authService.initialize();
+      return { available: true, error: null };
     } catch (error) {
-      return { client: null, error: getErrorMessage(error) };
+      return { available: false, error: getErrorMessage(error) };
     }
   });
-  const [session, setSession] = useState<Session | null>(null);
-  const [isLoading, setIsLoading] = useState(initialization.client !== null);
+  const [session, setSession] = useState<AuthSession | null>(null);
+  const [isLoading, setIsLoading] = useState(initialization.available);
   const [initializationError, setInitializationError] = useState<string | null>(
     initialization.error,
   );
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    const client = initialization.client;
-    if (!client) return;
+    if (!initialization.available) return;
 
-    const {
-      data: { subscription },
-    } = client.auth.onAuthStateChange((_event, nextSession) => {
+    const subscription = authService.onAuthStateChange((nextSession) => {
       setSession(nextSession);
       if (nextSession) setInitializationError(null);
     });
 
     const appStateSubscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
-        client.auth.startAutoRefresh();
+        authService.startAutoRefresh();
       } else {
-        client.auth.stopAutoRefresh();
+        authService.stopAutoRefresh();
       }
     });
 
-    if (AppState.currentState === 'active') client.auth.startAutoRefresh();
+    if (AppState.currentState === 'active') authService.startAutoRefresh();
 
-    void client.auth
+    void authService
       .getSession()
-      .then(({ data, error }) => {
-        if (error) throw error;
-        setSession(data.session);
+      .then((nextSession) => {
+        setSession(nextSession);
       })
       .catch((error: unknown) => {
         setInitializationError(getErrorMessage(error));
@@ -74,19 +70,19 @@ export function AuthProvider({ children }: PropsWithChildren) {
     return () => {
       subscription.unsubscribe();
       appStateSubscription.remove();
-      client.auth.stopAutoRefresh();
+      authService.stopAutoRefresh();
     };
-  }, [initialization.client]);
+  }, [initialization.available]);
 
   const clearNotice = useCallback(() => setNotice(null), []);
 
   const signOut = useCallback(async () => {
     setNotice(null);
     try {
-      const { error } = await getSupabaseClient().auth.signOut({ scope: 'local' });
-      if (error) {
+      const errorMessage = await authService.signOutLocally();
+      if (errorMessage) {
         setNotice(
-          `Sign-out completed locally, but the server could not be reached: ${error.message}`,
+          `Sign-out completed locally, but the server could not be reached: ${errorMessage}`,
         );
       }
     } catch (error) {
