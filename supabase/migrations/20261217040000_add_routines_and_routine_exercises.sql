@@ -57,7 +57,7 @@ create trigger handle_routine_exercises_updated_at
   for each row
   execute function extensions.moddatetime(updated_at);
 
-create function public.reject_archived_routine_exercise()
+create function public.reject_archived_exercise_link()
 returns trigger
 language plpgsql
 security definer
@@ -83,7 +83,7 @@ begin
   if exercise_archived_at is not null then
     raise exception using
       errcode = '23514',
-      message = 'Archived exercises cannot be added to routines';
+      message = 'Archived exercises cannot be linked';
   end if;
 
   return new;
@@ -93,7 +93,7 @@ $$;
 create trigger reject_archived_routine_exercise
   before insert or update of exercise_id on public.routine_exercises
   for each row
-  execute function public.reject_archived_routine_exercise();
+  execute function public.reject_archived_exercise_link();
 
 alter table public.routines enable row level security;
 alter table public.routine_exercises enable row level security;
