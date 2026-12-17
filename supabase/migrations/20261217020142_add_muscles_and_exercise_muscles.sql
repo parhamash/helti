@@ -43,24 +43,3 @@ create policy "Exercise muscles are readable by authenticated users"
   for select
   to authenticated
   using (true);
-
-insert into public.muscles (name, region)
-values
-  ('Chest', 'chest'),
-  ('Lats', 'back'),
-  ('Upper back', 'back'),
-  ('Traps', 'back'),
-  ('Lower back', 'back'),
-  ('Front delts', 'shoulders'),
-  ('Side delts', 'shoulders'),
-  ('Rear delts', 'shoulders'),
-  ('Biceps', 'arms'),
-  ('Triceps', 'arms'),
-  ('Forearms', 'arms'),
-  ('Abs', 'core'),
-  ('Obliques', 'core'),
-  ('Quads', 'legs'),
-  ('Hamstrings', 'legs'),
-  ('Glutes', 'legs'),
-  ('Calves', 'legs'),
-  ('Adductors', 'legs');

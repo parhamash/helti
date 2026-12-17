@@ -1,11 +1,13 @@
 begin;
 
-select plan(18);
+select plan(17);
 
 select has_table('public', 'muscles', 'muscle catalogue exists');
 select has_table('public', 'exercise_muscles', 'exercise-muscle links exist');
-select is((select count(*) from public.muscles), 18::bigint, 'the 18 starter muscles are seeded');
-select is((select region from public.muscles where name = 'Chest'), 'chest', 'muscle region is assigned');
+
+insert into public.muscles (id, name, region)
+values ('00000000-0000-0000-0000-000000000012', 'Test chest', 'chest');
+select is((select region from public.muscles where name = 'Test chest'), 'chest', 'muscle region is stored');
 
 insert into public.exercises (id, name)
 values ('00000000-0000-0000-0000-000000000011', 'Muscle test exercise');
@@ -13,7 +15,7 @@ values ('00000000-0000-0000-0000-000000000011', 'Muscle test exercise');
 insert into public.exercise_muscles (exercise_id, muscle_id, role)
 select '00000000-0000-0000-0000-000000000011', id, 'primary'
 from public.muscles
-where name = 'Chest';
+where name = 'Test chest';
 
 select throws_ok(
   $$insert into public.muscles (name, region) values ('Invalid region', 'upper_body')$$,
@@ -28,32 +30,32 @@ select throws_ok(
   'muscle name cannot be blank'
 );
 select throws_ok(
-  $$insert into public.muscles (name, region) values ('cHeSt', 'chest')$$,
+  $$insert into public.muscles (name, region) values ('tEsT cHeSt', 'chest')$$,
   '23505',
   null,
   'muscle names are unique regardless of case'
 );
 select throws_ok(
-  $$insert into public.exercise_muscles (exercise_id, muscle_id, role) select '00000000-0000-0000-0000-000000000011', id, 'assist' from public.muscles where name = 'Chest'$$,
+  $$insert into public.exercise_muscles (exercise_id, muscle_id, role) select '00000000-0000-0000-0000-000000000011', id, 'assist' from public.muscles where name = 'Test chest'$$,
   '23514',
   null,
   'muscle role is constrained'
 );
 select throws_ok(
-  $$insert into public.exercise_muscles (exercise_id, muscle_id, role) select '00000000-0000-0000-0000-000000000011', id, 'secondary' from public.muscles where name = 'Chest'$$,
+  $$insert into public.exercise_muscles (exercise_id, muscle_id, role) select '00000000-0000-0000-0000-000000000011', id, 'secondary' from public.muscles where name = 'Test chest'$$,
   '23505',
   null,
   'an exercise-muscle pair is unique'
 );
 select throws_ok(
-  $$delete from public.muscles where name = 'Chest'$$,
+  $$delete from public.muscles where name = 'Test chest'$$,
   '23503',
   null,
   'a muscle used by an exercise cannot be deleted'
 );
 
 set local role authenticated;
-select is((select count(*) from public.muscles), 18::bigint, 'authenticated users can read muscles');
+select is((select count(*) from public.muscles), 1::bigint, 'authenticated users can read muscles');
 select is((select count(*) from public.exercise_muscles), 1::bigint, 'authenticated users can read exercise-muscle links');
 select throws_ok(
   $$insert into public.muscles (name, region) values ('Unauthorized muscle', 'chest')$$,
@@ -62,7 +64,7 @@ select throws_ok(
   'authenticated users cannot write muscles'
 );
 select throws_ok(
-  $$insert into public.exercise_muscles (exercise_id, muscle_id, role) values ('00000000-0000-0000-0000-000000000011', (select id from public.muscles where name = 'Lats'), 'primary')$$,
+  $$insert into public.exercise_muscles (exercise_id, muscle_id, role) values ('00000000-0000-0000-0000-000000000011', (select id from public.muscles where name = 'Test chest'), 'primary')$$,
   '42501',
   null,
   'authenticated users cannot write exercise-muscle links'
