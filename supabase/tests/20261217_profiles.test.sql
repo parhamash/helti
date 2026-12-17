@@ -1,6 +1,6 @@
 begin;
 
-select plan(17);
+select plan(18);
 
 select has_table('public', 'profiles', 'profiles table exists');
 select has_column('public', 'profiles', 'date_of_birth', 'date of birth is stored');
@@ -102,10 +102,18 @@ update public.profiles
 set name = 'Updated profile'
 where id = '00000000-0000-0000-0000-000000000026';
 update public.profiles
+set unit_preference = 'lb'
+where id = '00000000-0000-0000-0000-000000000026';
+update public.profiles
 set name = 'Unauthorized update'
 where id = '00000000-0000-0000-0000-000000000027';
 reset role;
 
+select is(
+  (select unit_preference from public.profiles where id = '00000000-0000-0000-0000-000000000026'),
+  'lb',
+  'unit preference can be changed to lb'
+);
 select is(
   (select name from public.profiles where id = '00000000-0000-0000-0000-000000000026'),
   'Updated profile',
