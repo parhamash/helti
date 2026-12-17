@@ -1,10 +1,11 @@
 import 'react-native-url-polyfill/auto';
 
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
+import type { Database } from './database.types';
 import { authStorage } from './secure-storage';
 
-let client: ReturnType<typeof createClient> | null = null;
+let client: SupabaseClient<Database> | null = null;
 
 export function getSupabaseClient() {
   const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -22,7 +23,7 @@ export function getSupabaseClient() {
   }
 
   if (!client) {
-    client = createClient(supabaseUrl, supabaseKey, {
+    client = createClient<Database>(supabaseUrl, supabaseKey, {
       auth: {
         storage: authStorage,
         autoRefreshToken: true,

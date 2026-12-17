@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import {
   createContext,
   useCallback,
@@ -30,6 +31,7 @@ const sessionRestoreTimeoutMs = 5_000;
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: PropsWithChildren) {
+  const queryClient = useQueryClient();
   const [initialization] = useState(() => {
     try {
       authService.initialize();
@@ -165,8 +167,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
       setNotice(`Sign-out failed: ${getErrorMessage(error)}`);
     } finally {
       setRecoveryPending(false);
+      queryClient.clear();
     }
-  }, []);
+  }, [queryClient]);
 
   const value = useMemo(
     () => ({
