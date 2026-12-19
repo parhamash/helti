@@ -1,11 +1,19 @@
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import type { ReactNode } from 'react';
 import { useEffect } from 'react';
-import { AccessibilityInfo, Platform } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 import { Surface, Text as PaperText, useTheme } from 'react-native-paper';
 
 import type { HeltiTheme } from '@/paper-theme';
 
 export type AppFeedbackVariant = 'info' | 'success' | 'warning' | 'error';
+
+const icons: Record<AppFeedbackVariant, SymbolViewProps['name']> = {
+  info: { ios: 'info.circle', android: 'info', web: 'info' },
+  success: { ios: 'checkmark.circle', android: 'check_circle', web: 'check_circle' },
+  warning: { ios: 'exclamationmark.triangle', android: 'warning', web: 'warning' },
+  error: { ios: 'xmark.octagon', android: 'error', web: 'error' },
+};
 
 export type AppFeedbackProps = {
   message: ReactNode;
@@ -43,9 +51,25 @@ export function AppFeedback({ message, variant = 'info' }: AppFeedbackProps) {
         borderRadius: theme.helti.radius.feedback,
         padding: theme.helti.spacing.three,
       }}>
-      <PaperText variant="bodyMedium" style={{ color: colors.color }}>
-        {message}
-      </PaperText>
+      <View style={[styles.row, { gap: theme.helti.spacing.two }]}>
+        {/* The icon repeats the message type for sighted users; screen readers read the message. */}
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <SymbolView name={icons[variant]} size={20} tintColor={colors.color} />
+        </View>
+        <PaperText variant="bodyMedium" style={[styles.message, { color: colors.color }]}>
+          {message}
+        </PaperText>
+      </View>
     </Surface>
   );
 }
+
+const styles = StyleSheet.create({
+  row: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+  },
+  message: {
+    flex: 1,
+  },
+});
