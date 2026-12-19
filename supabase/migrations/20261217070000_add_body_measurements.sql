@@ -18,7 +18,9 @@ create table public.body_measurements (
         'thigh_cm'
       )
     ),
-  constraint body_measurements_value_check check (value > 0)
+  constraint body_measurements_value_check check (value > 0),
+  constraint body_measurements_body_fat_pct_check
+    check (metric <> 'body_fat_pct' or value <= 100)
 );
 
 create index body_measurements_user_metric_measured_at_idx
@@ -38,5 +40,7 @@ create policy "Users can manage their own body measurements"
   using (user_id = (select auth.uid()))
   with check (user_id = (select auth.uid()));
 
-revoke all on table public.body_measurements from anon;
+-- Supabase grants every privilege on new public tables to anon and authenticated
+-- by default, so revoke from both before granting only what the app needs.
+revoke all on table public.body_measurements from anon, authenticated;
 grant select, insert, update, delete on table public.body_measurements to authenticated;

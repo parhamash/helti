@@ -1,6 +1,6 @@
 begin;
 
-select plan(15);
+select plan(16);
 
 select has_table('public', 'body_measurements', 'body measurements table exists');
 select has_index(
@@ -64,6 +64,12 @@ select throws_ok(
   '23514',
   null,
   'negative measurement values are rejected'
+);
+select throws_ok(
+  $$insert into public.body_measurements (user_id, metric, value) values ('00000000-0000-0000-0000-000000000090', 'body_fat_pct', 100.01)$$,
+  '23514',
+  null,
+  'body fat percentage cannot exceed 100'
 );
 
 set local role authenticated;
