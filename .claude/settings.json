@@ -1,5 +1,17 @@
 {
   "enabledPlugins": {
     "expo@claude-plugins-official": true
+  },
+  "permissions": {
+    "deny": [
+      "Read(./node_modules/**)",
+      "Read(./dist/**)",
+      "Read(./.expo/**)",
+      "Read(./ios/**)",
+      "Read(./android/**)",
+      "Read(./package-lock.json)",
+      "Read(./.env.local)",
+      "Read(./.env.*.local)"
+    ]
   }
 }
