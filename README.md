@@ -57,3 +57,16 @@ Repeat these checks on both platforms:
 5. Try invalid form values and an unavailable network to check validation and error feedback.
 
 In Expo Go, `expo-linking` generates `exp://` redirects for the running development server. Installed builds use the app's `helti` scheme. The same device must complete the PKCE confirmation or password-reset flow that it started.
+
+## Working with Claude Code
+
+`AGENTS.md` loads in every Claude Code session, so keep it short. Folder-specific rules live in `CLAUDE.md` files in `src/features/`, `src/components/`, and `supabase/`, and Claude loads each one only when it works in that folder. `.claude/settings.json` stops Claude from reading generated files, the lockfile, and `.env*.local`.
+
+To keep token use down:
+
+- Run `/clear` between unrelated tasks. Use `/compact` in long sessions.
+- Use plan mode for larger changes to avoid rework.
+- Switch to a smaller model with `/model` for simple edits.
+- Turn off MCP servers this project doesn't need. Their tool definitions add context to every request.
+- Check `/context` and `/cost` to see where tokens go.
+- When Claude looks up an Expo API that changed, add a one-line note under **SDK 58 notes** in `AGENTS.md`.
