@@ -2,6 +2,29 @@ import '@/global.css';
 
 import { Platform } from 'react-native';
 
+// Accent candidates from the Penpot design system (`docs/design.md`).
+// To change the app's accent, change `ActiveAccent`; each mode keeps AA contrast for its text color.
+export const AccentPalettes = {
+  volt: {
+    light: { accent: '#4D7C0F', onAccent: '#FFFFFF' },
+    dark: { accent: '#C6F432', onAccent: '#000000' },
+  },
+  ignite: {
+    light: { accent: '#C2410C', onAccent: '#FFFFFF' },
+    dark: { accent: '#FF7A45', onAccent: '#000000' },
+  },
+  violet: {
+    light: { accent: '#7C3AED', onAccent: '#FFFFFF' },
+    dark: { accent: '#A78BFA', onAccent: '#000000' },
+  },
+} as const;
+
+export type AccentName = keyof typeof AccentPalettes;
+
+export const ActiveAccent: AccentName = 'volt';
+
+const accent = AccentPalettes[ActiveAccent];
+
 export const Colors = {
   light: {
     text: '#000000',
@@ -11,7 +34,10 @@ export const Colors = {
     textSecondary: '#60646C',
     primary: '#111111',
     onPrimary: '#FFFFFF',
-    border: '#B8B8B8',
+    accent: accent.light.accent,
+    onAccent: accent.light.onAccent,
+    border: '#8B8D98',
+    borderDisabled: '#B8B8B8',
     disabled: '#737373',
     success: '#185C2C',
     successSurface: '#EEF8F0',
@@ -32,7 +58,10 @@ export const Colors = {
     textSecondary: '#B0B4BA',
     primary: '#FFFFFF',
     onPrimary: '#000000',
+    accent: accent.dark.accent,
+    onAccent: accent.dark.onAccent,
     border: '#60646C',
+    borderDisabled: '#45484E',
     disabled: '#B0B4BA',
     success: '#8ED99A',
     successSurface: '#153E20',
