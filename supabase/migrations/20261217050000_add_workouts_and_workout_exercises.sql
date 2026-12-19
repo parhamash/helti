@@ -88,6 +88,8 @@ create policy "Users can manage exercises in their own workouts"
   using (user_id = (select auth.uid()))
   with check (user_id = (select auth.uid()));
 
-revoke all on table public.workouts, public.workout_exercises from anon;
+-- Supabase grants every privilege on new public tables to anon and authenticated
+-- by default, so revoke from both before granting only what the app needs.
+revoke all on table public.workouts, public.workout_exercises from anon, authenticated;
 grant select, insert, update, delete on table public.workouts to authenticated;
 grant select, insert, update, delete on table public.workout_exercises to authenticated;
