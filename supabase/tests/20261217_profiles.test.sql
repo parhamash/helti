@@ -1,6 +1,6 @@
 begin;
 
-select plan(18);
+select plan(19);
 
 select has_table('public', 'profiles', 'profiles table exists');
 select has_column('public', 'profiles', 'date_of_birth', 'date of birth is stored');
@@ -90,6 +90,12 @@ select throws_ok(
   '42501',
   null,
   'authenticated users cannot delete profiles'
+);
+select throws_ok(
+  $$update public.profiles set created_at = now() - interval '1 year' where id = '00000000-0000-0000-0000-000000000026'$$,
+  '42501',
+  null,
+  'authenticated users cannot change profile timestamps'
 );
 select throws_ok(
   $$update public.profiles set unit_preference = 'stones' where id = '00000000-0000-0000-0000-000000000026'$$,

@@ -56,7 +56,9 @@ create policy "Profiles are updatable by their owner"
   using ((select auth.uid()) = id)
   with check ((select auth.uid()) = id);
 
-revoke all on table public.profiles from anon;
+-- Supabase grants every privilege on new public tables to anon and authenticated
+-- by default, so revoke from both before granting only what the app needs.
+revoke all on table public.profiles from anon, authenticated;
 grant select on table public.profiles to authenticated;
 grant update (name, unit_preference, timezone, date_of_birth)
   on table public.profiles
