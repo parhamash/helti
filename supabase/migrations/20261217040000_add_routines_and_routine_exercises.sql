@@ -126,6 +126,8 @@ create policy "Users can manage exercises in their own routines"
     )
   );
 
-revoke all on table public.routines, public.routine_exercises from anon;
+-- Supabase grants every privilege on new public tables to anon and authenticated
+-- by default, so revoke from both before granting only what the app needs.
+revoke all on table public.routines, public.routine_exercises from anon, authenticated;
 grant select, insert, update, delete on table public.routines to authenticated;
 grant select, insert, update, delete on table public.routine_exercises to authenticated;
