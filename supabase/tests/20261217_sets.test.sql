@@ -171,12 +171,16 @@ select throws_ok(
   null,
   'set number must be positive'
 );
+-- The constraint is deferred to commit, which never happens in this rolled-back
+-- test, so check it immediately for this one statement.
+set constraints public.sets_workout_exercise_number_unique immediate;
 select throws_ok(
   $$insert into public.sets (workout_exercise_id, user_id, set_number, reps) values ('00000000-0000-0000-0000-000000000077', '00000000-0000-0000-0000-000000000070', 1, 1)$$,
   '23505',
   null,
   'set numbers are unique within a workout exercise'
 );
+set constraints public.sets_workout_exercise_number_unique deferred;
 select throws_ok(
   $$insert into public.sets (workout_exercise_id, user_id, set_number, reps) values ('00000000-0000-0000-0000-000000000078', '00000000-0000-0000-0000-000000000070', 2, 1)$$,
   '23503',

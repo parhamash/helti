@@ -52,5 +52,7 @@ create policy "Users can manage their own sets"
   using (user_id = (select auth.uid()))
   with check (user_id = (select auth.uid()));
 
-revoke all on table public.sets from anon;
+-- Supabase grants every privilege on new public tables to anon and authenticated
+-- by default, so revoke from both before granting only what the app needs.
+revoke all on table public.sets from anon, authenticated;
 grant select, insert, update, delete on table public.sets to authenticated;
